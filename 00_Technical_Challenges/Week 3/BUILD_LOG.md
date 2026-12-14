@@ -22,3 +22,18 @@ checked by calling it directly, and the CLI is checked from Stub 5 on.
 
 **Test (API, embeddings only):** saved "allergic to peanuts" and "prefers evening
 workouts", searched "snack ideas". Peanuts ranked first (0.203 vs 0.156).
+
+---
+
+## Stub 2 - `make_memory_tools` (`wellness_coach/memory.py`, Pillar ④)
+
+| Decision | Where | Why |
+| --- | --- | --- |
+| Namespace = `(user_id, "preferences")` | `make_memory_tools` | One namespace per user, so Sam's notes never leak into another user's. Both tools use the same namespace, so what one writes the other can read. |
+| Key = a random `uuid4` | `remember_preference` | Every preference is its own entry; a new one never overwrites an old one. |
+| Return up to 5 hits, or "No preferences saved yet." | `recall_preferences` | Same empty-case pattern as my Week 2 search tool: the model gets a clear answer instead of an empty string. |
+| Tool docstrings say *when* to call them | both tools | The docstring is the model's only instruction for when to use a tool (Week 2 lesson). Recall says "at the start of every non-trivial request". |
+
+**Test (API, embeddings only):** empty store -> "No preferences saved yet."; after
+`remember_preference("allergic to peanuts")`, `recall_preferences("snack ideas")` -> the
+allergy; user `alex` on the same store -> "No preferences saved yet." (no leak).
