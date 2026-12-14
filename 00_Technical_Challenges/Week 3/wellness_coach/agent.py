@@ -23,8 +23,10 @@ Reference: Deep Agents notebook, Task 2 (TodoListMiddleware), Task 6
 
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
 
+from deepagents import create_deep_agent
 from langchain.agents.middleware import (
     ClearToolUsesEdit,
     ContextEditingMiddleware,
@@ -120,4 +122,22 @@ def build_wellness_agent(user_id: str = "sam"):
         only through the two memory tools that close over it, so build the store
         once here and pass its tools in ``tools=``.
     """
-    raise NotImplementedError("agent.py: implement build_wellness_agent (capstone)")
+    worker = worker_model()
+    guide = make_guide_tool()
+
+    # Pillar ④: build the store once; it reaches the agent only through these two tools.
+    memory_tools = make_memory_tools(build_store(), user_id)
+
+    # Pillar ②: the sandbox can only see workspace/, so copy the skills in.
+    backend = make_backend()
+    shutil.copytree(SKILLS_DIR, "workspace/skills", dirs_exist_ok=True)
+
+    return create_deep_agent(
+        model=coordinator_model(),                       # plans and delegates
+        backend=backend,                                 # ② files go to workspace/
+        tools=[guide, *memory_tools],                    # ④ remember / recall
+        subagents=build_specialists(worker, tools=[guide]),  # ③ delegation
+        skills=["/skills/"],                             # the copied skills, as the sandbox sees them
+        middleware=build_middleware(worker),             # ① planning + ② context
+        system_prompt=SYSTEM_PROMPT,
+    )

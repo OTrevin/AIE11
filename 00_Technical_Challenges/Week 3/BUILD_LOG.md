@@ -75,3 +75,42 @@ also saves the cleared history to files; mine doesn't. Fine for this challenge.
 
 **Test (no API):** returns 3 middleware; `TodoListMiddleware` brings the `write_todos` tool.
 The numbers are first guesses, to be checked against a real run in Step 3.
+
+---
+
+## Stub 5 - `build_wellness_agent` (`wellness_coach/agent.py`, the capstone)
+
+| Decision | Where | Why |
+| --- | --- | --- |
+| One `create_deep_agent` call with coordinator model, backend, tools, subagents, skills, middleware, prompt | `build_wellness_agent` | Deep Agents Task 12. Each argument is one pillar; the comments on each line say which. |
+| The store is built once and passed only through the two memory tools | `memory_tools = make_memory_tools(build_store(), user_id)` | `create_deep_agent` has no store argument here. The tools close over the store, so every conversation in the run shares it. |
+| Copy `skills/` into `workspace/skills/` with `shutil.copytree(..., dirs_exist_ok=True)`, then `skills=["/skills/"]` | `build_wellness_agent` | The backend is sandboxed (`virtual_mode=True`): it can only see `workspace/`, so the real `skills/` folder is invisible to it. Copying on every start means the originals always win, and an edit to a `SKILL.md` is picked up next run. |
+| Specialists get the guide tool, not the memory tools | `build_specialists(worker, tools=[guide])` | The coordinator recalls Sam's preferences and passes them on in the task; specialists stay narrow. |
+
+**Test (no API):** the agent builds (`CompiledStateGraph`); the graph has the
+`TodoListMiddleware`, `SummarizationMiddleware` and `SkillsMiddleware` steps; on a
+fresh start `workspace/skills/` holds both `SKILL.md` files.
+
+### Known crash at this commit (fixed in the next two commits)
+
+The first real run (`"Hi, I'm Sam. Start my 30-day wellness challenge."`, before this
+rebuild) stopped after ~80 s with:
+
+```
+ValueError: Path:\\?\C:\...\workspace\workspace\wellness_assessment.md outside root directory: C:\...\workspace
+```
+
+Two causes together:
+
+1. **Windows + parallel writes.** When the coach writes several files at the same
+   time into a folder that does not exist yet, Windows sometimes gives back the path
+   in its long form (`\\?\C:\...`). deepagents compares that to the root (`C:\...`),
+   thinks it is outside the sandbox, and raises. A `ValueError` is not a tool error, so
+   it stops the whole run.
+2. **Wrong paths from the model.** The prompt says "files in the workspace", so the
+   coach wrote `/workspace/plan.md`. In the sandbox `/` already *is* `workspace/`, so this
+   made a new `workspace/workspace/` folder, which is exactly the "new folder" case above.
+
+**Reproduced without the model:** 6 files written at once into a new folder, 30 times
+-> **24 of 180** writes failed at this commit (108 of 180 in an earlier try; it is a
+race, so the number moves). Writes into an existing folder or the root: 0 failures.
