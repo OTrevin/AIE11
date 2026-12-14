@@ -207,7 +207,7 @@ model.
 
 **Known issues, not changed (notes for Step 3):**
 
-- The CLI prints the reply as raw Responses API blocks (`[{'id': 'rs_...', 'type':
+- (Fixed in Fix 4.) The CLI printed the reply as raw Responses API blocks (`[{'id': 'rs_...', 'type':
   'reasoning', ...}]`) instead of text. `_reply` in `__main__.py` (given code) returns
   `msgs[-1].content`, which is a list with this model. Same issue as TC4's `cmd_ask`,
   which `.text` fixed.
@@ -216,3 +216,20 @@ model.
   order question for Step 3, not a crash.
 - Not tested yet: `/new` memory, adapting from feedback, the weekly summary. Those are
   the Step 3 scenario.
+
+---
+
+## Fix 4 - print the reply as text (`wellness_coach/__main__.py`)
+
+Not a crash: the coach answered, but the CLI printed raw Responses API blocks
+(`[{'id': 'rs_...', 'type': 'reasoning', ...}, {'type': 'text', ...}]`) instead of the words.
+
+| Decision | Where | Why |
+| --- | --- | --- |
+| `_reply` returns `msgs[-1].text` instead of `msgs[-1].content` | `__main__.py` (given code) | With `use_responses_api=True`, `.content` is a list of blocks (reasoning + text). `.text` joins just the text parts. Same fix as TC4 `cmd_ask`. One word, so the given file stays almost untouched. |
+
+**Test (no API):** a fake message with a reasoning block and a text block -> prints only
+"Try a seated hamstring stretch."; no messages -> "(no response)".
+**Test (API):** `uv run python -m wellness_coach "In one sentence, what is one knee-safe
+stretch for me?"` -> one plain sentence. (No tools called: the prompt's workflow is for
+non-trivial requests, so a one-line question skips it. Fine here; note for Step 3.)
