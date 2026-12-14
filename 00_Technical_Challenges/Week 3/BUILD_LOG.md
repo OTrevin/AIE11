@@ -52,3 +52,26 @@ allergy; user `alex` on the same store -> "No preferences saved yet." (no leak).
 
 **Test (no API):** 2 dicts, each with `name / description / system_prompt / model / tools`,
 model `gpt-5.4-mini`, tools `['search_guide']`; with no tools passed, `tools` is `[]`.
+
+---
+
+## Stub 4 - `build_middleware` (`wellness_coach/agent.py`, Pillars ① ②)
+
+| Decision | Where | Why |
+| --- | --- | --- |
+| `TodoListMiddleware()` | ① | Adds `write_todos`: the plan is state the coach can re-read and tick off, not prose it wrote once and forgot. |
+| `ContextEditingMiddleware(ClearToolUsesEdit(trigger=12000, keep=4))` | ② | Old tool results (guide searches, file reads) are the heaviest part of the chat. Past 12k tokens the model stops seeing all but the newest 4. |
+| `SummarizationMiddleware(model=worker, trigger=("tokens", 24000), keep=("messages", 12))` | ② | Past 24k tokens, old turns become a summary. The cheap worker writes it. 12 messages keeps the current day's work in full. |
+
+**How the two ② pieces really run (checked in the library code):** summarization runs
+first, as its own step before the model call, and it changes the saved history. Context
+editing runs inside the model call and only trims what the model *sees* that one time;
+the saved history keeps everything. So they don't feed each other; each guards a
+different limit.
+
+**deepagents already has a summarizer.** Mine has the same name (`SummarizationMiddleware`),
+so `create_deep_agent` swaps it in for the default instead of running two. The default one
+also saves the cleared history to files; mine doesn't. Fine for this challenge.
+
+**Test (no API):** returns 3 middleware; `TodoListMiddleware` brings the `write_todos` tool.
+The numbers are first guesses, to be checked against a real run in Step 3.

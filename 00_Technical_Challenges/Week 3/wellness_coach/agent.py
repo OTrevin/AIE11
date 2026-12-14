@@ -25,6 +25,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from langchain.agents.middleware import (
+    ClearToolUsesEdit,
+    ContextEditingMiddleware,
+    SummarizationMiddleware,
+    TodoListMiddleware,
+)
+
 from .knowledge import make_guide_tool
 from .memory import build_store, make_memory_tools
 from .models import coordinator_model, make_backend, worker_model
@@ -71,7 +78,18 @@ def build_middleware(worker) -> list:
         loop. Copy the stack from Deep Agents Task 6 and pick your own
         ``trigger`` / ``keep`` numbers - then justify them in DECISIONS.md.
     """
-    raise NotImplementedError("agent.py: implement build_middleware (Pillars ①②)")
+    return [
+        # ① Planning: gives the coach write_todos, so it tracks the 30 days.
+        TodoListMiddleware(),
+        # ② Context: once the chat passes 12k tokens, hide old tool results
+        #    from the model (keeps the newest 4).
+        ContextEditingMiddleware(edits=[ClearToolUsesEdit(trigger=12000, keep=4)]),
+        # ② Context: once the chat passes 24k tokens, the cheap worker model
+        #    summarizes old turns (keeps the newest 12 messages).
+        SummarizationMiddleware(
+            model=worker, trigger=("tokens", 24000), keep=("messages", 12)
+        ),
+    ]
 
 
 def build_wellness_agent(user_id: str = "sam"):
