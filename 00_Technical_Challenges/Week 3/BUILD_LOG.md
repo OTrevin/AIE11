@@ -114,3 +114,19 @@ Two causes together:
 **Reproduced without the model:** 6 files written at once into a new folder, 30 times
 -> **24 of 180** writes failed at this commit (108 of 180 in an earlier try; it is a
 race, so the number moves). Writes into an existing folder or the root: 0 failures.
+
+---
+
+## Fix 1 - write one file at a time (`wellness_coach/models.py`)
+
+| Decision | Where | Why |
+| --- | --- | --- |
+| `WorkspaceBackend`: the same `FilesystemBackend`, with a lock around `write` | `models.py`, used by `make_backend` | Stops cause 1 of the crash. With one write at a time, the first write creates the folder and every later write finds it already there, which never fails. |
+| Fix it in the backend, not with a prompt rule | `models.py` | A prompt rule only works if the model follows it. The lock works whatever paths the model picks. |
+| Only `write` is locked | `WorkspaceBackend.write` | That is the call that creates new folders. Reading and editing existing files never hit the bug. |
+
+`models.py` says "you should not need to edit this file". I did, because the bug is in
+the given sandbox on Windows, not in a pillar.
+
+**Test (no API):** the same 6-at-once test, 30 times -> **0 of 180** failed, two runs
+in a row (was 24 of 180 at Stub 5).
