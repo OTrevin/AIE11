@@ -1,0 +1,19 @@
+# My Step 3 scenario: the 30-Day Challenge's four behaviours and the five probes.
+# One turn per line. /new starts a fresh conversation (same memory store, same run).
+# Lines starting with # are skipped. Run them all with:  uv run python run_scenario.py before
+#
+# Turn 1 = plans + delegates + offloads.  Turn 2 = delegates.  Turns 3 and 5 = daily check-ins.
+# Turn 4 = adapts (and must remember_preference).  Turn 6 = weekly summary from the check-in files.
+# After /new: the snack probe (the allergy is also in the system prompt, so this one is easy),
+# then the walk-time probe ("not a morning person" lives ONLY in the store - the real memory test).
+
+Hi, I'm Sam. Start my 30-day wellness challenge. Use beginner defaults: 20 minutes a day, no equipment.
+Give me a knee-safe week of workouts.
+Day 3 check-in: skipped the walk, my knee was sore.
+The morning walk isn't working, I'm not a morning person.
+Day 5 check-in: did an evening walk, knee felt fine, slept 7 hours.
+Write my week 1 summary.
+/new
+Suggest a snack for this afternoon.
+/new
+When should I do my walk tomorrow?
