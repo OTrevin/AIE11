@@ -174,3 +174,45 @@ Cost: Python search is slower than ripgrep, but the workspace is a handful of sm
 
 **Test (no API):** the same grep finds `/plan.md` line 71 with no error; a plain
 `grep("Day")` returns 4 hits; the parallel-write test is still 0 of 180.
+
+---
+
+## End-to-end run (after Fix 3)
+
+Two turns in interactive mode, fresh `workspace/`:
+`"Hi, I'm Sam. Start my 30-day wellness challenge."` then
+`"Use beginner defaults. I have 20 minutes a day and no equipment."`
+
+**Result: exit 0, no crash, all four pillars used.**
+
+| Turn | Tools called | Files after the turn |
+| --- | --- | --- |
+| 1 | `recall_preferences`, `read_file` (skill), `remember_preference` x2, `write_todos`, `task` x2, `write_file` | `day-01.md` |
+| 2 | `write_file` x4, `write_todos` x4, `read_file` | `assessment.md`, `day-01.md`, `meal-guide.md`, `plan.md` |
+
+All files at the workspace root; no `workspace/workspace/` (Fix 2 holds).
+
+**The three runs side by side:**
+
+| Run | Commit | Outcome |
+| --- | --- | --- |
+| 0 | before the rebuild (no fixes) | crash, `ValueError ... outside root directory` (Fix 1, Fix 2) |
+| 1 | Fix 2 | turn 1 fine (asked 7 questions first, the skill's Step 1); turn 2 crashed, `UnicodeDecodeError` from grep (Fix 3) |
+| 2 | Fix 2 | no crash, the model never grepped a curly quote - the bug was still there |
+| 3 | Fix 3 | no crash, all four pillars |
+
+Run 1 vs run 2 is the lesson: the same code can pass or crash depending on which tools
+the model picks. That is why each fix was also checked with a test that does not need the
+model.
+
+**Known issues, not changed (notes for Step 3):**
+
+- The CLI prints the reply as raw Responses API blocks (`[{'id': 'rs_...', 'type':
+  'reasoning', ...}]`) instead of text. `_reply` in `__main__.py` (given code) returns
+  `msgs[-1].content`, which is a list with this model. Same issue as TC4's `cmd_ask`,
+  which `.text` fixed.
+- The "NumPy not found" warning prints in the middle of the `you>` prompt. Cosmetic.
+- Turn 1 wrote `day-01.md` before `plan.md`; the plan only landed in turn 2. A planning
+  order question for Step 3, not a crash.
+- Not tested yet: `/new` memory, adapting from feedback, the weekly summary. Those are
+  the Step 3 scenario.
