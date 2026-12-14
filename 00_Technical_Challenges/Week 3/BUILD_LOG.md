@@ -144,3 +144,33 @@ Fix 1 already stops the crash. This fix is about files landing in the right plac
 the weekly summary can find the check-ins.
 
 **Test:** checked in the end-to-end run below (no `workspace/workspace/` folder).
+
+---
+
+## Fix 3 - grep crashes on a curly quote (`wellness_coach/models.py`)
+
+Found in the first end-to-end run after Fix 2: turn 2 stopped with
+
+```
+UnicodeDecodeError: 'charmap' codec can't decode byte 0x9d in position 183
+```
+
+**Cause:** the coach's `grep` tool runs ripgrep (`rg` is installed on this laptop).
+deepagents reads ripgrep's output with `text=True` but no encoding, so on Windows Python
+decodes it as cp1252. The coach writes UTF-8 with curly quotes (`"may contain"` with
+`”`, bytes `E2 80 9D`); byte `9D` does not exist in cp1252, so the read crashes. It only
+happens when a grep *matches* a line with such a character, which is why the second run
+did not crash.
+
+**Reproduced without the model:** `make_backend().grep("”", path="/")` on the coach's
+own `plan.md` -> the same `UnicodeDecodeError ... byte 0x9d`.
+
+| Decision | Where | Why |
+| --- | --- | --- |
+| `WorkspaceBackend._ripgrep_search` returns `None, False` | `models.py` | deepagents already has a Python search it uses when ripgrep is missing, and that one reads files as UTF-8. Returning `None` sends every grep there. Three lines, in the class from Fix 1. |
+| Not "set `PYTHONUTF8=1`" | - | That has to be set in the terminal before Python starts, so it would break the "runs from a clean terminal" check and the real-person test. |
+
+Cost: Python search is slower than ripgrep, but the workspace is a handful of small files.
+
+**Test (no API):** the same grep finds `/plan.md` line 71 with no error; a plain
+`grep("Day")` returns 4 hits; the parallel-write test is still 0 of 180.

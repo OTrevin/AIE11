@@ -43,6 +43,12 @@ class WorkspaceBackend(FilesystemBackend):
         with self._write_lock:
             return super().write(file_path, content)
 
+    def _ripgrep_search(self, *args, **kwargs):
+        # Windows bug: ripgrep's output is read as cp1252, so the grep tool
+        # crashes on a curly quote. Returning None makes deepagents use its
+        # own Python search instead, which reads files as UTF-8.
+        return None, False
+
 
 def make_backend(workspace: str | Path = "workspace") -> FilesystemBackend:
     """A sandboxed filesystem the agent's file tools are confined to.
