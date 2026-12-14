@@ -37,3 +37,18 @@ workouts", searched "snack ideas". Peanuts ranked first (0.203 vs 0.156).
 **Test (API, embeddings only):** empty store -> "No preferences saved yet."; after
 `remember_preference("allergic to peanuts")`, `recall_preferences("snack ideas")` -> the
 allergy; user `alex` on the same store -> "No preferences saved yet." (no leak).
+
+---
+
+## Stub 3 - `build_specialists` (`wellness_coach/subagents.py`, Pillar ③)
+
+| Decision | Where | Why |
+| --- | --- | --- |
+| Two specialists: `exercise` and `nutrition` | `build_specialists` | The task asks for at least two, and the 30-day plan needs both. No sleep specialist yet; sleep goes to the coordinator or the built-in general-purpose subagent. Something to watch in Step 3. |
+| A small `specialist(name, description, instructions)` helper | `build_specialists` | Same shape as Deep Agents Task 12. Every specialist gets Sam's constraints (bad knee, peanut allergy) the same way. |
+| Every specialist on the `worker` model | `"model": worker` | Specialists do the high-volume work; the expensive model is only for the coordinator. |
+| Give them the guide tool (`tools or []`) | `"tools"` | So specialists can ground their answers in the local guide. `or []` so it still works when no tools are passed. |
+| Short `description` that starts with "Delegate ... here" | each specialist | The coordinator picks a specialist by reading this line, so it says *when* to use it. |
+
+**Test (no API):** 2 dicts, each with `name / description / system_prompt / model / tools`,
+model `gpt-5.4-mini`, tools `['search_guide']`; with no tools passed, `tools` is `[]`.
