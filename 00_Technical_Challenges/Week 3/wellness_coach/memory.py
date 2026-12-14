@@ -18,6 +18,7 @@ then write your own - pasting them in is not the assignment.
 
 from __future__ import annotations
 
+from langchain_openai import OpenAIEmbeddings
 from langgraph.store.memory import InMemoryStore
 
 EMBED_MODEL = "text-embedding-3-small"
@@ -42,7 +43,9 @@ def build_store() -> InMemoryStore:
         the core challenge (one run, many conversations); making it survive a
         restart - SqliteStore / PostgresStore - is the headline Step 4 swap.
     """
-    raise NotImplementedError("memory.py: implement build_store (Pillar ④)")
+    # The embeddings let the store search by meaning, not by exact words.
+    embeddings = OpenAIEmbeddings(model=EMBED_MODEL)
+    return InMemoryStore(index={"embed": embeddings, "dims": EMBED_DIMS})
 
 
 def make_memory_tools(store: InMemoryStore, user_id: str) -> list:
