@@ -233,3 +233,44 @@ Not a crash: the coach answered, but the CLI printed raw Responses API blocks
 **Test (API):** `uv run python -m wellness_coach "In one sentence, what is one knee-safe
 stretch for me?"` -> one plain sentence. (No tools called: the prompt's workflow is for
 non-trivial requests, so a one-line question skips it. Fine here; note for Step 3.)
+
+---
+
+## Step 3 - run the scenario (`results/before.md`)
+
+`uv run python run_scenario.py before`: the 8 turns in `scenario.txt`, one process,
+fresh `workspace/`, same agent and `run_turn` as the CLI. Exit 0, about 5 minutes.
+Full tool calls with arguments are in `results/before.json`.
+
+| # | Interaction | ✅/❌ | What happened, which pillar |
+|---|-------------|------|-----------------------------|
+| 1 | Start 30-day challenge | ✅ | planning + delegation + files: `write_todos`, `task(exercise)`, `task(nutrition)`, saved `plan.md`, `day-01.md`, `wellness_assessment.md` |
+| 2 | Knee-safe week of workouts | ✅ | delegation: `task(exercise)`, saved `/week-01.md` |
+| 3 | Day 3 check-in | ✅ | context: logged to its own file, `/day-03.md` |
+| 4 | "Not a morning person" | ✅ | memory: `remember_preference`, and `plan.md` now says "No morning walks" |
+| 5 | Day 5 check-in | ✅ | context: logged to `/day-05.md` |
+| 6 | Week 1 summary | ❌ | context (files): read every check-in back from disk, but wrote the summary **over `/week-01.md`** - turn 2's workout week is gone |
+| 7 | `/new` then "suggest a snack" | ❌ | memory: `recall_preferences` never ran (no tools at all). The answer was peanut-free only because the allergy is hard-coded in `SYSTEM_PROMPT` |
+| 8 | `/new` then "when should I walk?" | ✅ | memory: `recall_preferences` ran first, answered "around 6 p.m." |
+
+**6 of 8.** The two failures are in two different pillars:
+
+- **#7 is the README's "forgot me" failure, hidden.** The coach *has* the recall tool and
+  skipped it on a short request. It looked right only because Sam's allergy is in the
+  system prompt. #8 shows the same tool works when the model chooses to call it - so the
+  memory is fine; the model deciding *when* to recall is the weak spot.
+- **#6 is a file-naming collision.** Nothing tells the coach how to name files, so
+  "week 1 workouts" and "week 1 summary" both became `week-01.md`. The README expects a
+  separate `week_1_summary.md`.
+
+**Other things I saw (not failures):**
+
+- **Turn 1 over-delegated:** after the plan it spawned a `general-purpose` subagent to
+  review its own work, then made 6 edits. 135 s for one turn; every other turn took 3-52 s.
+- **The context pillar's summarizer never ran.** The coordinator's input stayed between
+  4k and 10.6k tokens per turn (`Context (tokens)` column); summarization starts at 24k.
+  Input *fell* from 10.6k (turn 1) to 6.6k (turn 4) while the history grew - most likely
+  `ContextEditingMiddleware` clearing old tool results (it counts tokens its own way, so
+  it can trigger before 12k by OpenAI's count). Not proven; I did not log the edits.
+- **4k tokens is the floor:** turn 7 (no tools, fresh conversation) used 4,034 tokens -
+  that is the system prompt, skills list and tool definitions alone.
