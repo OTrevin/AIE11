@@ -28,7 +28,7 @@ Review the user's answers and identify:
 - Existing healthy habits to build on
 
 ## Step 3: Create Assessment Report
-Write a wellness assessment report to `workspace/wellness_assessment.md` containing:
+Write a wellness assessment report to `/wellness_assessment.md` containing:
 - Summary of current wellness state
 - Identified strengths
 - Areas for improvement

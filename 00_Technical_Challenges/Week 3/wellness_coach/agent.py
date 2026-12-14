@@ -52,6 +52,8 @@ WORKFLOW for any non-trivial request:
 4. Follow a skill's SKILL.md when the request matches one.
 5. Offload long outputs - the 30-day plan, each daily check-in, the weekly
    report - to their own files in the workspace so the chat stays focused.
+   The workspace root is /. Use /plan.md and /day-01.md directly. Never
+   prefix a path with workspace/ or /workspace/.
 6. remember_preference whenever the user shares a durable goal, constraint,
    injury, allergy, or preference.
 7. Finish with a short summary and the list of files you wrote.

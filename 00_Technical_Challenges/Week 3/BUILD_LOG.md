@@ -130,3 +130,17 @@ the given sandbox on Windows, not in a pillar.
 
 **Test (no API):** the same 6-at-once test, 30 times -> **0 of 180** failed, two runs
 in a row (was 24 of 180 at Stub 5).
+
+---
+
+## Fix 2 - tell the coach where `/` is (`agent.py` prompt + both `SKILL.md`)
+
+| Decision | Where | Why |
+| --- | --- | --- |
+| Prompt line: "The workspace root is /. Use /plan.md and /day-01.md directly. Never prefix a path with workspace/ or /workspace/." | `SYSTEM_PROMPT`, rule 5 | Stops cause 2: the coach wrote `/workspace/plan.md`, which made a nested `workspace/workspace/` folder. |
+| `workspace/meal_plan.md` -> `/meal_plan.md` (and the same for `shopping_list.md`, `wellness_assessment.md`) | `skills/meal-planner/SKILL.md`, `skills/wellness-assessment/SKILL.md` | The skills told the coach the same wrong path the prompt fix forbids. Prompt and skills now agree. |
+
+Fix 1 already stops the crash. This fix is about files landing in the right place, so
+the weekly summary can find the check-ins.
+
+**Test:** checked in the end-to-end run below (no `workspace/workspace/` folder).
