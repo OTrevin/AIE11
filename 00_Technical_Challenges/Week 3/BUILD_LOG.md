@@ -302,3 +302,35 @@ alex gets nothing.
 my favorite fruit? ... do not call any tools." -> tool calls: `[]`, reply: "Your favorite
 fruit is mango." The middleware is in the stack, even though `wrap_model_call` hooks don't
 show as graph nodes.
+
+### Step 4 results - the same 8 turns (`results/after.md`)
+
+`uv run python run_scenario.py after`: exit 0. Full tool calls in `results/after.json`.
+
+| # | Before | After | What changed |
+|---|--------|-------|--------------|
+| 1 | ✅ 135 s | ✅ 210 s | Same files. The tool list starts mid-turn: most likely the summarizer ran inside this turn (first time we have seen it) and replaced the early messages, so `task` and `write_file(/plan.md)` are no longer in state. |
+| 2 | ✅ `week-01.md` | ✅ `week-01-workouts.md` | The model picked a more specific name this time. |
+| 3-5 | ✅ | ✅ | Same outcome. The coach now also calls `task(exercise)` on each check-in (more delegation, more time). |
+| 6 | ❌ overwrote `week-01.md` | ✅ `week-01-summary.md` | **Not the middleware.** Turn 2 chose a different name, so there was nothing to overwrite. Luck, not a fix. |
+| 7 | ❌ no recall | ✅ recall by middleware | No tool calls either time. Input tokens 4,034 -> 4,137: the +103 is the injected preference block. The reply looks the same (Greek yogurt, peanut-free) because the allergy is also hard-coded in `SYSTEM_PROMPT`. |
+| 8 | ✅ 4 tool calls, 7.0k tokens | ✅ 1 tool call, 4.3k tokens | Same answer (evening, ~5-6 p.m.) with less reading of files. |
+
+**8 of 8, but only #7 is the middleware's doing.** #6 passed by chance.
+
+**Regressions / costs:**
+- **Slower: 288 s -> 530 s** for the whole run. Turns 1-6 all took longer, mostly from more
+  `task` calls and edits. One run each, so I can't say the middleware caused it.
+- **+~100 tokens on every model call** (the injected block), and one embedding search per
+  model call, even when the request has nothing to do with Sam's preferences.
+- The coach still calls `recall_preferences` itself on most turns (3, 4, 5, 8), so for now
+  memory is recalled twice: once by the middleware, once by the tool.
+
+**What this run can't show:** #7 looks the same before and after, because the hard-coded
+allergy hides whether recall happened. The direct proof is the mango test above (a fact
+that is only in the store, answered with zero tool calls).
+
+**Vibe check:** it doesn't *feel* different. The replies read the same, the coach is
+slower, and the one fix that's visible (#6) wasn't this change. That matches the data: the
+middleware's win is invisible whenever the system prompt already covers the fact, and it
+only shows up for facts that live in the store alone.
