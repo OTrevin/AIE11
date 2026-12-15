@@ -30,8 +30,10 @@ from deepagents import create_deep_agent
 from langchain.agents.middleware import (
     ClearToolUsesEdit,
     ContextEditingMiddleware,
+    ModelRequest,
     SummarizationMiddleware,
     TodoListMiddleware,
+    dynamic_prompt,
 )
 
 from .knowledge import make_guide_tool
@@ -96,6 +98,30 @@ def build_middleware(worker) -> list:
     ]
 
 
+def make_recall_middleware(store, user_id: str):
+    """Step 4: recall Sam's preferences before EVERY model call (the Session 5 pattern).
+
+    In Step 3 the coach had the recall tool but skipped it after /new (the snack
+    miss). This middleware does the recall itself, so there is no tool call to forget.
+    Session 5 did this in a graph node; a deep agent owns its graph, so here it is
+    a dynamic-prompt middleware instead.
+    """
+    namespace = (user_id, "preferences")
+
+    @dynamic_prompt
+    def recall_every_turn(request: ModelRequest) -> str:
+        # Search with the user's latest message, same as the recall tool does.
+        question = next(m for m in reversed(request.messages) if m.type == "human")
+        hits = store.search(namespace, query=question.text, limit=5)
+        if not hits:
+            return request.system_prompt
+        known = "\n".join(f"- {hit.value['text']}" for hit in hits)
+        # Only this model call sees the block; it is not saved in the chat history.
+        return f"{request.system_prompt}\n\nWhat you already know about the user (from memory):\n{known}"
+
+    return recall_every_turn
+
+
 def build_wellness_agent(user_id: str = "sam"):
     """Assemble the complete Wellness Deep Agent - all four pillars in one call.
 
@@ -127,8 +153,9 @@ def build_wellness_agent(user_id: str = "sam"):
     worker = worker_model()
     guide = make_guide_tool()
 
-    # Pillar ④: build the store once; it reaches the agent only through these two tools.
-    memory_tools = make_memory_tools(build_store(), user_id)
+    # Pillar ④: build the store once; the two tools and the Step 4 recall middleware share it.
+    store = build_store()
+    memory_tools = make_memory_tools(store, user_id)
 
     # Pillar ②: the sandbox can only see workspace/, so copy the skills in.
     backend = make_backend()
@@ -140,6 +167,7 @@ def build_wellness_agent(user_id: str = "sam"):
         tools=[guide, *memory_tools],                    # ④ remember / recall
         subagents=build_specialists(worker, tools=[guide]),  # ③ delegation
         skills=["/skills/"],                             # the copied skills, as the sandbox sees them
-        middleware=build_middleware(worker),             # ① planning + ② context
+        middleware=[*build_middleware(worker),           # ① planning + ② context
+                    make_recall_middleware(store, user_id)],  # ④ Step 4: recall every turn
         system_prompt=SYSTEM_PROMPT,
     )

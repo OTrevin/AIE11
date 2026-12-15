@@ -274,3 +274,31 @@ Full tool calls with arguments are in `results/before.json`.
   it can trigger before 12k by OpenAI's count). Not proven; I did not log the edits.
 - **4k tokens is the floor:** turn 7 (no tools, fresh conversation) used 4,034 tokens -
   that is the system prompt, skills list and tool definitions alone.
+
+---
+
+## Step 4 - deterministic recall middleware (README Step 4+ A)
+
+**Failure it targets:** Step 3 #7. After `/new` the coach answered "suggest a snack"
+without calling `recall_preferences`. The tool works (#8); the model just chose not to call it.
+
+**The change:** `make_recall_middleware(store, user_id)` in `agent.py`, a
+`@dynamic_prompt` middleware. Before **every** model call it searches the store with the
+user's latest message and adds the hits under "What you already know about the user
+(from memory)". No tool call to forget.
+
+| Decision | Where | Why |
+| --- | --- | --- |
+| `@dynamic_prompt` (a `wrap_model_call` hook), not `before_model` | `make_recall_middleware` | `before_model` returns a state update, so the block would be saved into the chat and pile up every turn. `wrap_model_call` changes only the request for that one call. |
+| Session 5 node -> middleware | `make_recall_middleware` | Session 5 did recall-and-inject in `wellness_assistant_node`. A deep agent owns its compiled graph, so there is no node to edit; middleware is where per-call logic goes. |
+| Search with the latest user message, top 5 | `recall_every_turn` | Same query and limit as the recall tool, so before/after compares only *who decides* to recall. |
+| Keep the recall **tool** and the prompt's step 1 | `build_wellness_agent` | README: compare the two, don't replace one with the other. |
+| One store shared by the tools and the middleware | `build_wellness_agent` | Two `build_store()` calls would make two empty stores: the middleware would never see what `remember_preference` saved. |
+
+**Test (offline, fake request):** empty store -> prompt unchanged; after remembering the
+peanut allergy and "not a morning person", a "snack" request gets both lines added; user
+alex gets nothing.
+**Test (API):** stored "Favorite fruit is mango" (not in `SYSTEM_PROMPT`), asked "What is
+my favorite fruit? ... do not call any tools." -> tool calls: `[]`, reply: "Your favorite
+fruit is mango." The middleware is in the stack, even though `wrap_model_call` hooks don't
+show as graph nodes.
