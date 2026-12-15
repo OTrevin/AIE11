@@ -334,3 +334,31 @@ that is only in the store, answered with zero tool calls).
 slower, and the one fix that's visible (#6) wasn't this change. That matches the data: the
 middleware's win is invisible whenever the system prompt already covers the fact, and it
 only shows up for facts that live in the store alone.
+
+### Step 4 probe - a fact that lives only in memory (`results/probe.md`)
+
+**Why:** in the scenario, #7 can't show the difference because the peanut allergy is also
+in `SYSTEM_PROMPT`. So I tested a fact that is **only** in the store.
+
+`uv run python run_probe.py`: tell the coach "I'm lactose intolerant", start a new
+conversation (`/new`), ask "Suggest a snack for this afternoon." 3 runs with the recall
+tool only (`build_wellness_agent(always_recall=False)`, the Step 3 coach), 3 with the
+middleware. Each run gets a fresh coach and memory.
+
+| Decision | Where | Why |
+| --- | --- | --- |
+| `always_recall` switch, default `True` | `build_wellness_agent` | One script can build both coaches. The CLI and the scenario keep the middleware. |
+| The coach saves the fact itself, in a normal turn | `run_probe.py` | Same path as the scenario (`remember_preference`), so nothing is written into the store behind its back. All 6 runs saved it. |
+
+| Coach | Recall on the snack turn | Dairy-free? |
+| --- | --- | --- |
+| Tool only | run 1: **no tool call** -> **Greek yogurt** ❌; runs 2-3: called the tool -> sunflower butter ✅ | **2 of 3** |
+| Middleware | run 1: also called the tool; runs 2-3: **no tool calls** | **3 of 3** |
+
+**The Step 3 failure, reproduced and fixed.** Run 1 of the tool-only coach is the README's
+"forgot me" miss with a real cost: dairy for someone who is lactose intolerant. With the
+middleware, runs 2-3 got it right without calling any tool. The only place the fact could
+have come from is the injected block.
+
+**Caveat:** 3 runs each is a small sample. The tool-only coach forgot 1 time in 3 here,
+which shows the miss is real, not how often it happens.

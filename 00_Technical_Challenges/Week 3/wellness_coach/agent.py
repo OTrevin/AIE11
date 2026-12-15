@@ -122,7 +122,7 @@ def make_recall_middleware(store, user_id: str):
     return recall_every_turn
 
 
-def build_wellness_agent(user_id: str = "sam"):
+def build_wellness_agent(user_id: str = "sam", always_recall: bool = True):
     """Assemble the complete Wellness Deep Agent - all four pillars in one call.
 
     Wire together the pieces the other modules give you and hand them to
@@ -140,6 +140,8 @@ def build_wellness_agent(user_id: str = "sam"):
 
     Args:
         user_id: whose long-term memory this coach reads and writes.
+        always_recall: Step 4 switch. False builds the Step 3 coach (recall tool only),
+            so run_probe.py can compare the two.
 
     Returns:
         The compiled deep agent (call ``.invoke({"messages": [...]})`` on it).
@@ -157,6 +159,11 @@ def build_wellness_agent(user_id: str = "sam"):
     store = build_store()
     memory_tools = make_memory_tools(store, user_id)
 
+    # Pillars ①②, plus Step 4: recall Sam's preferences before every model call.
+    middleware = build_middleware(worker)
+    if always_recall:
+        middleware.append(make_recall_middleware(store, user_id))
+
     # Pillar ②: the sandbox can only see workspace/, so copy the skills in.
     backend = make_backend()
     shutil.copytree(SKILLS_DIR, "workspace/skills", dirs_exist_ok=True)
@@ -167,7 +174,6 @@ def build_wellness_agent(user_id: str = "sam"):
         tools=[guide, *memory_tools],                    # ④ remember / recall
         subagents=build_specialists(worker, tools=[guide]),  # ③ delegation
         skills=["/skills/"],                             # the copied skills, as the sandbox sees them
-        middleware=[*build_middleware(worker),           # ① planning + ② context
-                    make_recall_middleware(store, user_id)],  # ④ Step 4: recall every turn
+        middleware=middleware,                           # ① planning + ② context (+ ④ Step 4)
         system_prompt=SYSTEM_PROMPT,
     )
