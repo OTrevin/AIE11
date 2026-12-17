@@ -13,6 +13,7 @@ the Responses API. You should not need to edit this file.
 from __future__ import annotations
 
 from pathlib import Path
+from threading import Lock
 
 from deepagents.backends import FilesystemBackend
 from langchain_openai import ChatOpenAI
@@ -31,6 +32,24 @@ def worker_model() -> ChatOpenAI:
     return ChatOpenAI(model=WORKER_MODEL, use_responses_api=True)
 
 
+class WorkspaceBackend(FilesystemBackend):
+    """The same sandboxed filesystem, but it writes one file at a time."""
+
+    _write_lock = Lock()
+
+    def write(self, file_path, content):
+        # Windows bug: writing two files at once into a new folder can fail the
+        # sandbox path check. The lock makes the coach write one file at a time.
+        with self._write_lock:
+            return super().write(file_path, content)
+
+    def _ripgrep_search(self, *args, **kwargs):
+        # Windows bug: ripgrep's output is read as cp1252, so the grep tool
+        # crashes on a curly quote. Returning None makes deepagents use its
+        # own Python search instead, which reads files as UTF-8.
+        return None, False
+
+
 def make_backend(workspace: str | Path = "workspace") -> FilesystemBackend:
     """A sandboxed filesystem the agent's file tools are confined to.
 
@@ -41,4 +60,4 @@ def make_backend(workspace: str | Path = "workspace") -> FilesystemBackend:
     """
     root = Path(workspace)
     root.mkdir(exist_ok=True)
-    return FilesystemBackend(root_dir=str(root.absolute()), virtual_mode=True)
+    return WorkspaceBackend(root_dir=str(root.absolute()), virtual_mode=True)

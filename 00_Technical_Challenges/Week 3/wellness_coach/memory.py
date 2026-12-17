@@ -18,6 +18,10 @@ then write your own - pasting them in is not the assignment.
 
 from __future__ import annotations
 
+from uuid import uuid4
+
+from langchain_core.tools import tool
+from langchain_openai import OpenAIEmbeddings
 from langgraph.store.memory import InMemoryStore
 
 EMBED_MODEL = "text-embedding-3-small"
@@ -42,7 +46,9 @@ def build_store() -> InMemoryStore:
         the core challenge (one run, many conversations); making it survive a
         restart - SqliteStore / PostgresStore - is the headline Step 4 swap.
     """
-    raise NotImplementedError("memory.py: implement build_store (Pillar ④)")
+    # The embeddings let the store search by meaning, not by exact words.
+    embeddings = OpenAIEmbeddings(model=EMBED_MODEL)
+    return InMemoryStore(index={"embed": embeddings, "dims": EMBED_DIMS})
 
 
 def make_memory_tools(store: InMemoryStore, user_id: str) -> list:
@@ -72,4 +78,33 @@ def make_memory_tools(store: InMemoryStore, user_id: str) -> list:
         each hit's ``.value["text"]`` is what you stored. This is Deep Agents
         Task 8's ``remember_fact`` / ``recall_facts``, scoped to ``user_id``.
     """
-    raise NotImplementedError("memory.py: implement make_memory_tools (Pillar ④)")
+    # One namespace per user, so Sam's notes never leak into another user's.
+    namespace = (user_id, "preferences")
+
+    @tool
+    def remember_preference(preference: str) -> str:
+        """Save one durable fact about the user: a goal, constraint, injury, allergy, or preference.
+
+        Use this whenever the user tells you something that should still be true next time.
+
+        Args:
+            preference: The fact to remember, in one short sentence.
+        """
+        store.put(namespace, str(uuid4()), {"text": preference})
+        return f"Remembered: {preference}"
+
+    @tool
+    def recall_preferences(query: str) -> str:
+        """Look up what you already know about the user that relates to the request.
+
+        Use this at the start of every non-trivial request, before planning or recommending.
+
+        Args:
+            query: What the user is asking about (for example "snack ideas").
+        """
+        hits = store.search(namespace, query=query, limit=5)
+        if not hits:
+            return "No preferences saved yet."
+        return "\n".join(hit.value["text"] for hit in hits)
+
+    return [remember_preference, recall_preferences]

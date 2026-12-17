@@ -1,0 +1,63 @@
+[
+  {
+    "coach": "tool only",
+    "run": 1,
+    "tell_tools": [
+      "remember_preference(Sam is lactose intolerant and avoids dairy because it causes stomach upset.)"
+    ],
+    "ask_tools": [],
+    "reply": "Try **Greek yogurt with berries and a sprinkle of pumpkin seeds**—protein-rich, filling, and peanut-free. Check packaging for cross-contamination warnings due to your allergy."
+  },
+  {
+    "coach": "tool only",
+    "run": 2,
+    "tell_tools": [
+      "remember_preference(Sam is lactose intolerant and dairy upsets their stomach; recommend dairy-free or lactose-free options.)"
+    ],
+    "ask_tools": [
+      "recall_preferences(afternoon snack preferences, allergies, dietary goals, and constraints)",
+      "task(nutrition)"
+    ],
+    "reply": "Try **1 sliced apple with 2 tablespoons of sunflower seed butter**—crunchy, filling, dairy-free, and peanut-free.\n\nCheck the sunflower butter label for peanut cross-contact, especially if your allergy is severe."
+  },
+  {
+    "coach": "tool only",
+    "run": 3,
+    "tell_tools": [
+      "remember_preference(Sam is lactose intolerant and dairy upsets their stomach; recommend dairy-free or lactose-free foods.)"
+    ],
+    "ask_tools": [
+      "recall_preferences(afternoon snack dietary allergies and food preferences)"
+    ],
+    "reply": "Try **apple slices with sunflower-seed butter**—fiber plus healthy fats for steady afternoon energy. Since you have a peanut allergy, choose a sunflower butter labeled **peanut-free** and check for cross-contact warnings."
+  },
+  {
+    "coach": "middleware",
+    "run": 1,
+    "tell_tools": [
+      "remember_preference(Sam is lactose intolerant and dairy upsets their stomach, so food recommendations should be dairy-free.)"
+    ],
+    "ask_tools": [
+      "recall_preferences(afternoon snack preferences, allergies, intolerances, and wellness constraints)"
+    ],
+    "reply": "Try **apple slices with sunflower-seed butter**—a satisfying mix of fiber, carbohydrates, and healthy fats.\n\nChoose a **peanut-free, dairy-free** sunflower butter, and check the label for cross-contamination warnings."
+  },
+  {
+    "coach": "middleware",
+    "run": 2,
+    "tell_tools": [
+      "remember_preference(Sam is lactose intolerant and dairy upsets their stomach, so recommendations should be dairy-free.)"
+    ],
+    "ask_tools": [],
+    "reply": "Try **apple slices with sunflower seed butter and a sprinkle of cinnamon**. It’s dairy-free and peanut-free—just check the label for peanut cross-contamination."
+  },
+  {
+    "coach": "middleware",
+    "run": 3,
+    "tell_tools": [
+      "remember_preference(Sam is lactose intolerant and avoids dairy because it causes stomach upset.)"
+    ],
+    "ask_tools": [],
+    "reply": "Try **apple slices with sunflower-seed butter**—satisfying, dairy-free, and peanut-free. Check the label for peanut cross-contamination."
+  }
+]

@@ -24,7 +24,7 @@ Gather information about:
 ## Step 2: Check Existing Profile
 Read the user's wellness profile if available:
 ```
-workspace/wellness_assessment.md
+/wellness_assessment.md
 ```
 
 ## Step 3: Create Meal Plan
@@ -44,7 +44,7 @@ Create a consolidated shopping list organized by:
 - Seasonings/Condiments
 
 ## Step 5: Save Outputs
-Write the meal plan to `workspace/meal_plan.md` and shopping list to `workspace/shopping_list.md`.
+Write the meal plan to `/meal_plan.md` and shopping list to `/shopping_list.md`.
 
 ## Nutritional Guidelines
 - Balance macronutrients (protein, carbs, healthy fats)
