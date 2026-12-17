@@ -362,3 +362,19 @@ have come from is the injected block.
 
 **Caveat:** 3 runs each is a small sample. The tool-only coach forgot 1 time in 3 here,
 which shows the miss is real, not how often it happens.
+
+## Clean-terminal run (2026-12-17)
+
+**Why:** the Ship checklist asks that the coach run "from a clean terminal, not just your kernel".
+
+New terminal, no `.venv`, nothing set up beforehand: `uv run python -m wellness_coach`.
+uv created `.venv` (CPython 3.13.18), installed 70 packages, and the CLI started.
+
+One turn: "how can I improve my backpain?"
+
+- **Tools:** `recall_preferences`, `write_todos`, `read_file`, `search_guide`, `write_todos`, `task`, `write_todos`, `write_file`, `write_todos`. All four pillars in one turn.
+- **Workspace:** `back-pain-guide.md` written; the two skills were found.
+- **Sam's knee:** the advice works around it without being told (no deep knee bends, walks "if your back and knee tolerate them").
+- **Windows fixes:** no crash writing the file or reading the skills, so Fixes 1-3 hold on a fresh install.
+
+**Cost:** a one-shot question got 4 `write_todos` calls and a specialist `task`. This is the coordinator-decides-when-to-spawn cost from the spawn-vs-route answer in `DECISIONS.md`.
